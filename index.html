@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
-  <title>Μπακλαβάς Ράλλυ v1.0</title>
+  <title>Μπακλαβάς Ράλλυ v1.1</title>
   <link rel="manifest" href="manifest.json">
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
@@ -65,6 +65,12 @@
       line-height: 1.1;
     }
 
+    .clock-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
     .clock {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 1.15rem;
@@ -73,13 +79,23 @@
       letter-spacing: 0.5px;
     }
 
+    .ver-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 4px;
+    }
+
     .stage-title {
       background: transparent;
       border: none;
       color: var(--muted);
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       padding: 0;
-      width: 120px;
+      width: 150px;
       outline: none;
     }
     .stage-title:focus { color: var(--text); }
@@ -95,8 +111,8 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 6px 8px;
-      font-size: 0.75rem;
+      padding: 6px 9px;
+      font-size: 0.76rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -113,13 +129,14 @@
       overflow-x: auto;
       position: relative;
       background: var(--bg);
+      -webkit-overflow-scrolling: touch;
     }
 
     table {
       width: 100%;
+      min-width: 820px;
       border-collapse: collapse;
-      font-size: 0.78rem;
-      table-layout: fixed;
+      font-size: 0.84rem;
     }
 
     thead th {
@@ -130,27 +147,29 @@
       color: var(--muted);
       font-weight: 600;
       text-align: left;
-      padding: 7px 4px;
+      padding: 8px 8px;
       border-bottom: 1px solid var(--border);
-      font-size: 0.68rem;
+      font-size: 0.72rem;
       text-transform: uppercase;
+      white-space: nowrap;
     }
 
-    /* Column widths optimized for mobile vertical view */
-    th.col-aa, td.col-aa { width: 26px; text-align: center; }
-    th.col-no, td.col-no { width: 38px; text-align: center; }
-    th.col-start, td.col-start { width: 62px; }
-    th.col-arr, td.col-arr { width: 88px; }
-    th.col-diff, td.col-diff { width: 76px; }
-    th.col-make, td.col-make { width: 62px; }
-    th.col-type, td.col-type { width: 64px; }
-    th.col-act, td.col-act { width: 28px; text-align: center; }
+    /* Generous column widths so no data is clipped */
+    th.col-aa, td.col-aa { width: 42px; text-align: center; }
+    th.col-no, td.col-no { width: 56px; text-align: center; }
+    th.col-start, td.col-start { width: 88px; white-space: nowrap; }
+    th.col-arr, td.col-arr { width: 118px; white-space: nowrap; }
+    th.col-diff, td.col-diff { width: 105px; white-space: nowrap; }
+    th.col-make, td.col-make { width: 105px; white-space: nowrap; }
+    th.col-type, td.col-type { width: 105px; white-space: nowrap; }
+    th.col-comm, td.col-comm { min-width: 200px; white-space: normal; word-break: break-word; }
+    th.col-act, td.col-act { width: 38px; text-align: center; }
 
     tbody tr {
       position: relative;
       border-bottom: 1px solid var(--border);
       background: var(--surface);
-      touch-action: pan-y;
+      touch-action: pan-x pan-y;
     }
 
     tbody tr:nth-child(even) {
@@ -158,30 +177,27 @@
     }
 
     tbody tr.status-pending {
-      border-left: 3px solid var(--amber);
+      border-left: 4px solid var(--amber);
     }
 
     tbody tr.status-finished {
-      border-left: 3px solid var(--green);
+      border-left: 4px solid var(--green);
     }
 
     tbody tr.status-fastest {
       background: #143326 !important;
-      border-left: 3px solid #4ade80;
+      border-left: 4px solid #4ade80;
     }
 
     tbody tr.status-dnf {
       background: #2b1418 !important;
-      border-left: 3px solid var(--red);
+      border-left: 4px solid var(--red);
       color: var(--muted);
     }
 
     tbody td {
-      padding: 9px 4px;
+      padding: 9px 8px;
       vertical-align: middle;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
       position: relative;
       z-index: 2;
     }
@@ -192,33 +208,33 @@
       border: 1px solid var(--border);
       color: #fff;
       font-weight: 800;
-      font-size: 0.9rem;
-      padding: 2px 5px;
+      font-size: 0.95rem;
+      padding: 3px 7px;
       border-radius: 5px;
-      min-width: 30px;
+      min-width: 34px;
       text-align: center;
     }
 
     .mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.76rem;
+      font-size: 0.82rem;
     }
 
     .pending-hint {
       color: var(--amber);
-      font-size: 0.68rem;
+      font-size: 0.74rem;
       font-style: italic;
     }
 
     .fastest-text {
       font-weight: 900;
       color: #4ade80;
-      font-size: 0.82rem;
+      font-size: 0.88rem;
     }
 
     .sub-time {
       display: block;
-      font-size: 0.65rem;
+      font-size: 0.7rem;
       color: var(--muted);
       font-weight: 400;
     }
@@ -226,15 +242,30 @@
     .dnf-badge {
       color: var(--red);
       font-weight: 800;
-      font-size: 0.78rem;
+      font-size: 0.82rem;
+    }
+
+    .comment-trigger {
+      cursor: pointer;
+      display: block;
+      min-height: 22px;
+      line-height: 1.3;
+      font-size: 0.8rem;
+      color: #fde68a;
+    }
+
+    .comment-empty {
+      color: #64748b;
+      font-size: 0.74rem;
+      font-style: italic;
     }
 
     .edit-btn {
       background: transparent;
       border: none;
       color: var(--muted);
-      font-size: 1rem;
-      padding: 4px;
+      font-size: 1.1rem;
+      padding: 4px 6px;
       cursor: pointer;
     }
 
@@ -274,7 +305,7 @@
       justify-content: space-between;
       align-items: center;
       padding: 5px 10px;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       color: var(--muted);
       border-bottom: 1px solid #1e293b;
     }
@@ -284,7 +315,7 @@
       overflow-y: auto;
       padding: 8px;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
       gap: 7px;
       align-content: start;
     }
@@ -343,7 +374,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       max-height: 90dvh;
       overflow-y: auto;
       padding: 16px;
@@ -366,7 +397,7 @@
       margin-bottom: 4px;
     }
 
-    .form-group input, .form-group select {
+    .form-group input, .form-group select, .form-group textarea {
       width: 100%;
       background: #0f172a;
       border: 1px solid var(--border);
@@ -375,7 +406,26 @@
       padding: 9px 10px;
       font-size: 0.92rem;
       font-family: inherit;
+      resize: vertical;
     }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .chip {
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      border-radius: 14px;
+      padding: 4px 9px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+    .chip:active { background: #334155; }
 
     .inline-row {
       display: flex;
@@ -429,7 +479,10 @@
   <div class="app">
     <header>
       <div class="clock-box">
-        <div class="clock" id="liveClock">00:00:00</div>
+        <div class="clock-row">
+          <div class="clock" id="liveClock">00:00:00</div>
+          <span class="ver-badge">v1.1</span>
+        </div>
         <input type="text" id="stageName" class="stage-title" value="Ειδική Διαδρομή 1" aria-label="Όνομα Ειδικής">
       </div>
       <div class="header-actions">
@@ -446,11 +499,12 @@
           <tr>
             <th class="col-aa">Α/Α</th>
             <th class="col-no">Νο</th>
-            <th class="col-start">Εκκίν.</th>
+            <th class="col-start">Εκκίνηση</th>
             <th class="col-arr">Άφιξη</th>
             <th class="col-diff">Διαφορά</th>
             <th class="col-make">Μάρκα</th>
             <th class="col-type">Τύπος</th>
+            <th class="col-comm">Σχόλια</th>
             <th class="col-act"></th>
           </tr>
         </thead>
@@ -503,7 +557,7 @@
     </div>
   </div>
 
-  <!-- Modal: Edit Entry -->
+  <!-- Modal: Edit Entry & Comments -->
   <div class="modal-backdrop" id="editModal">
     <div class="modal">
       <h3 id="editTitle">Επεξεργασία</h3>
@@ -518,6 +572,16 @@
       <div class="form-group">
         <label>Ώρα Άφιξης (ΩΩ:ΛΛ:ΔΔ.χχχ) — Κενό αν δεν πέρασε</label>
         <input type="text" id="editArrInput" class="mono" placeholder="10:17:39.420">
+      </div>
+      <div class="form-group">
+        <label>Σχόλια</label>
+        <textarea id="editCommentInput" rows="2" placeholder="π.χ. με λάστιχο πάει αργά, στην άκρη του δρόμου στον S17 θέλει πλατφόρμα..."></textarea>
+        <div class="quick-chips">
+          <button type="button" class="chip" onclick="appendComment('Λάστιχο')">+ Λάστιχο</button>
+          <button type="button" class="chip" onclick="appendComment('Περνάει αργά με αλάρμ')">+ Αργά με αλάρμ</button>
+          <button type="button" class="chip" onclick="appendComment('Στην άκρη του δρόμου')">+ Στην άκρη</button>
+          <button type="button" class="chip" onclick="appendComment('Θέλει πλατφόρμα')">+ Πλατφόρμα</button>
+        </div>
       </div>
       <div class="modal-actions" style="justify-content:space-between;">
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -577,7 +641,7 @@
     let state = {
       stageName: 'Ειδική Διαδρομή 1',
       roster: [],   // [{ no: "1", make: "Ford", type: "Rally 2" }]
-      baklava: []   // [{ no, make, type, startMs, arrivalMs (null|number), dnf (bool) }]
+      baklava: []   // [{ no, make, type, startMs, arrivalMs, dnf, comment }]
     };
 
     let rawExcelRows = [];
@@ -639,7 +703,6 @@
     function computeNetMs(entry) {
       if (entry.dnf || entry.arrivalMs == null || entry.startMs == null) return null;
       let diff = entry.arrivalMs - entry.startMs;
-      // Handle midnight rollover if arrival is after 00:00 and start was before 23:59
       if (diff < -12 * 3600 * 1000) diff += 24 * 3600 * 1000;
       return diff >= 0 ? diff : null;
     }
@@ -648,7 +711,7 @@
       const clean = str.trim();
       if (!clean) return null;
       const match = clean.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.(\d{1,3}))?$/);
-      if (!match) return undefined; // invalid format
+      if (!match) return undefined;
       const h = parseInt(match[1], 10);
       const m = parseInt(match[2], 10);
       const s = match[3] ? parseInt(match[3], 10) : 0;
@@ -702,17 +765,17 @@
 
       el.addEventListener('pointerdown', e => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
-        if (e.target.closest('.edit-btn')) return;
+        if (e.target.closest('.edit-btn') || e.target.closest('.comment-trigger')) return;
         if (shouldAllow && !shouldAllow()) return;
 
         active = true;
         startX = e.clientX;
         startY = e.clientY;
-        lockedTime = Date.now(); // Lock exact moment of initial touch
+        lockedTime = Date.now();
 
         progressEl.style.transition = 'none';
         progressEl.style.width = '0%';
-        void progressEl.offsetWidth; // force reflow
+        void progressEl.offsetWidth;
         progressEl.style.transition = `width ${durationMs}ms linear`;
         progressEl.style.width = '100%';
 
@@ -744,7 +807,6 @@
       if (!car) return;
       if (state.baklava.some(b => b.no === carNo)) return;
 
-      // Round down to exact minute (seconds=0, ms=0)
       const d = new Date(capturedMs);
       d.setSeconds(0, 0);
       const roundedStartMs = d.getTime();
@@ -755,7 +817,8 @@
         type: car.type,
         startMs: roundedStartMs,
         arrivalMs: null,
-        dnf: false
+        dnf: false,
+        comment: ''
       });
 
       saveState();
@@ -793,7 +856,6 @@
       }
       emptyEl.style.display = 'none';
 
-      // Find fastest net time among all finished non-DNF cars
       let fastestMs = Infinity;
       state.baklava.forEach(entry => {
         const net = computeNetMs(entry);
@@ -828,24 +890,27 @@
           }
         }
 
+        const commText = (entry.comment || '').trim();
+        const commHtml = commText
+          ? `<span class="comment-trigger">${escapeHtml(commText)}</span>`
+          : `<span class="comment-trigger comment-empty">+ Σχόλιο</span>`;
+
         tr.innerHTML = `
-          <td class="col-aa">${idx + 1}<div class="row-progress"></div></td>
+          <td class="col-aa">${idx + 1}</td>
           <td class="col-no"><span class="car-no-badge">${escapeHtml(entry.no)}</span></td>
           <td class="col-start mono">${formatStart(entry.startMs)}</td>
           <td class="col-arr">${arrHtml}</td>
           <td class="col-diff">${diffHtml}</td>
           <td class="col-make">${escapeHtml(entry.make)}</td>
           <td class="col-type">${escapeHtml(entry.type)}</td>
+          <td class="col-comm">${commHtml}</td>
           <td class="col-act"><button class="edit-btn" title="Επεξεργασία">⋮</button></td>
         `;
 
-        // Progress overlay needs to span full row
         const prog = document.createElement('div');
         prog.className = 'row-progress';
-        tr.querySelector('.row-progress').remove();
         tr.appendChild(prog);
 
-        // Attach 2-second hold for pending cars
         attachHold(
           tr,
           prog,
@@ -856,7 +921,12 @@
 
         tr.querySelector('.edit-btn').addEventListener('click', (e) => {
           e.stopPropagation();
-          openEditModal(entry.no);
+          openEditModal(entry.no, false);
+        });
+
+        tr.querySelector('.comment-trigger').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openEditModal(entry.no, true);
         });
 
         tbody.appendChild(tr);
@@ -884,7 +954,6 @@
         btn.innerHTML = `<div class="num-progress"></div><span>${escapeHtml(car.no)}</span>`;
         const prog = btn.querySelector('.num-progress');
 
-        // 1-second hold to start car
         attachHold(btn, prog, 1000, (capturedMs) => startCar(car.no, capturedMs));
         grid.appendChild(btn);
       });
@@ -901,7 +970,7 @@
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
     // --- Edit Modal Logic ---
-    function openEditModal(carNo) {
+    function openEditModal(carNo, focusComment = false) {
       const entry = state.baklava.find(b => b.no === carNo);
       if (!entry) return;
       editingNo = carNo;
@@ -909,9 +978,20 @@
       document.getElementById('editTitle').textContent = `Νο ${entry.no} — ${entry.make} ${entry.type}`;
       document.getElementById('editStartInput').value = formatStart(entry.startMs);
       document.getElementById('editArrInput').value = entry.arrivalMs != null ? formatArrival(entry.arrivalMs) : '';
+      document.getElementById('editCommentInput').value = entry.comment || '';
       document.getElementById('btnToggleDNF').textContent = entry.dnf ? 'Ακύρωση DNF' : 'Εγκατάλειψη (DNF)';
 
       openModal('editModal');
+      if (focusComment) {
+        setTimeout(() => document.getElementById('editCommentInput').focus(), 80);
+      }
+    }
+
+    function appendComment(text) {
+      const ta = document.getElementById('editCommentInput');
+      const cur = ta.value.trim();
+      ta.value = cur ? `${cur}, ${text}` : text;
+      ta.focus();
     }
 
     function shiftEditStart(deltaMin) {
@@ -948,6 +1028,7 @@
 
       entry.startMs = newStart;
       entry.arrivalMs = newArr;
+      entry.comment = document.getElementById('editCommentInput').value.trim();
       if (newArr !== null) entry.dnf = false;
 
       saveState();
@@ -960,6 +1041,7 @@
       const entry = state.baklava.find(b => b.no === editingNo);
       if (!entry) return;
       entry.dnf = !entry.dnf;
+      entry.comment = document.getElementById('editCommentInput').value.trim();
       if (entry.dnf) entry.arrivalMs = null;
       saveState();
       render();
@@ -1040,7 +1122,6 @@
         }
       });
 
-      // Smart auto-detection
       const lowerHeaders = firstRow.map(h => String(h).toLowerCase());
       const findIdx = (keys, fallback) => {
         const idx = lowerHeaders.findIndex(h => keys.some(k => h.includes(k)));
@@ -1099,7 +1180,6 @@
         return;
       }
 
-      // Sort numerically where possible
       newRoster.sort((a, b) => a.no.localeCompare(b.no, undefined, { numeric: true }));
 
       state.roster = newRoster;
@@ -1151,7 +1231,8 @@
           'Διαφορά': diffStr,
           'Κατάσταση': statusStr,
           'Μάρκα': entry.make,
-          'Τύπος': entry.type
+          'Τύπος': entry.type,
+          'Σχόλια': entry.comment || ''
         };
       });
 
