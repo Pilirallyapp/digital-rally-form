@@ -1,1 +1,1246 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <title>Μπακλαβάς Ράλλυ v1.0</title>
+  <link rel="manifest" href="manifest.json">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
 
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+    }
+
+    /* Header */
+    header {
+      background: #020617;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .clock-box {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .clock {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--amber);
+      letter-spacing: 0.5px;
+    }
+
+    .stage-title {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.72rem;
+      padding: 0;
+      width: 120px;
+      outline: none;
+    }
+    .stage-title:focus { color: var(--text); }
+
+    .header-actions {
+      display: flex;
+      gap: 5px;
+      flex-wrap: nowrap;
+    }
+
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:active { opacity: 0.75; }
+    .btn-primary { background: #0284c7; border-color: #0369a1; }
+    .btn-green { background: #15803d; border-color: #166534; }
+    .btn-danger { background: #b91c1c; border-color: #991b1b; }
+    .btn-amber { background: #b45309; border-color: #92400e; }
+
+    /* Main Table (Vertical Baklava) */
+    .baklava-container {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: auto;
+      position: relative;
+      background: var(--bg);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      table-layout: fixed;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #0b1220;
+      color: var(--muted);
+      font-weight: 600;
+      text-align: left;
+      padding: 7px 4px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+    }
+
+    /* Column widths optimized for mobile vertical view */
+    th.col-aa, td.col-aa { width: 26px; text-align: center; }
+    th.col-no, td.col-no { width: 38px; text-align: center; }
+    th.col-start, td.col-start { width: 62px; }
+    th.col-arr, td.col-arr { width: 88px; }
+    th.col-diff, td.col-diff { width: 76px; }
+    th.col-make, td.col-make { width: 62px; }
+    th.col-type, td.col-type { width: 64px; }
+    th.col-act, td.col-act { width: 28px; text-align: center; }
+
+    tbody tr {
+      position: relative;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      touch-action: pan-y;
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--surface-alt);
+    }
+
+    tbody tr.status-pending {
+      border-left: 3px solid var(--amber);
+    }
+
+    tbody tr.status-finished {
+      border-left: 3px solid var(--green);
+    }
+
+    tbody tr.status-fastest {
+      background: #143326 !important;
+      border-left: 3px solid #4ade80;
+    }
+
+    tbody tr.status-dnf {
+      background: #2b1418 !important;
+      border-left: 3px solid var(--red);
+      color: var(--muted);
+    }
+
+    tbody td {
+      padding: 9px 4px;
+      vertical-align: middle;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      position: relative;
+      z-index: 2;
+    }
+
+    .car-no-badge {
+      display: inline-block;
+      background: #020617;
+      border: 1px solid var(--border);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 2px 5px;
+      border-radius: 5px;
+      min-width: 30px;
+      text-align: center;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+    }
+
+    .pending-hint {
+      color: var(--amber);
+      font-size: 0.68rem;
+      font-style: italic;
+    }
+
+    .fastest-text {
+      font-weight: 900;
+      color: #4ade80;
+      font-size: 0.82rem;
+    }
+
+    .sub-time {
+      display: block;
+      font-size: 0.65rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .dnf-badge {
+      color: var(--red);
+      font-weight: 800;
+      font-size: 0.78rem;
+    }
+
+    .edit-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1rem;
+      padding: 4px;
+      cursor: pointer;
+    }
+
+    /* Hold progress overlay for table rows (2s) */
+    .row-progress {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(34, 197, 94, 0.42);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px 16px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    /* Bottom Panel (Available Numbers) */
+    .bottom-panel {
+      height: 32dvh;
+      min-height: 155px;
+      max-height: 280px;
+      background: #020617;
+      border-top: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .bottom-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 10px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .numbers-grid {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+      gap: 7px;
+      align-content: start;
+    }
+
+    .num-btn {
+      position: relative;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 800;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+
+    .num-btn span {
+      position: relative;
+      z-index: 2;
+    }
+
+    .num-progress {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(245, 158, 11, 0.55);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 420px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .modal h3 {
+      margin: 0 0 12px 0;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 9px 10px;
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      justify-content: flex-end;
+    }
+
+    .preview-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 8px;
+      max-height: 110px;
+      overflow: auto;
+    }
+
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #020617;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="clock-box">
+        <div class="clock" id="liveClock">00:00:00</div>
+        <input type="text" id="stageName" class="stage-title" value="Ειδική Διαδρομή 1" aria-label="Όνομα Ειδικής">
+      </div>
+      <div class="header-actions">
+        <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" style="display:none">
+        <button class="btn btn-primary" id="btnImport">📥 Excel</button>
+        <button class="btn btn-green" id="btnExport">📤 Εξαγωγή</button>
+        <button class="btn" id="btnMenu">⚙️</button>
+      </div>
+    </header>
+
+    <div class="baklava-container" id="baklavaContainer">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-aa">Α/Α</th>
+            <th class="col-no">Νο</th>
+            <th class="col-start">Εκκίν.</th>
+            <th class="col-arr">Άφιξη</th>
+            <th class="col-diff">Διαφορά</th>
+            <th class="col-make">Μάρκα</th>
+            <th class="col-type">Τύπος</th>
+            <th class="col-act"></th>
+          </tr>
+        </thead>
+        <tbody id="baklavaBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyBaklava">
+        Κρατήστε πατημένο ένα νούμερο κάτω για <b>1 δευτ.</b> για εκκίνηση.<br>
+        Όταν περάσει από μπροστά σας, κρατήστε πατημένη τη γραμμή του για <b>2 δευτ.</b>
+      </div>
+    </div>
+
+    <div class="bottom-panel">
+      <div class="bottom-header">
+        <span>Διαθέσιμα (<strong id="availCount">0</strong>) — Κράτημα 1" για εκκίνηση</span>
+        <button class="btn" id="btnAddCar" style="padding:2px 8px; font-size:0.72rem;">+ Νέο Νο</button>
+      </div>
+      <div class="numbers-grid" id="numbersGrid"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Modal: Excel Column Mapping -->
+  <div class="modal-backdrop" id="mapModal">
+    <div class="modal">
+      <h3>Αντιστοίχιση Στηλών Excel</h3>
+      <div class="form-group">
+        <label style="display:flex; align-items:center; gap:8px; color:var(--text);">
+          <input type="checkbox" id="hasHeaderChk" checked style="width:auto;">
+          Η 1η γραμμή είναι επικεφαλίδες
+        </label>
+      </div>
+      <div class="form-group">
+        <label>Στήλη Αριθμού Αγωνιστικού (Νο)</label>
+        <select id="colNoSelect"></select>
+      </div>
+      <div class="form-group">
+        <label>Στήλη Μάρκας (π.χ. Ford)</label>
+        <select id="colMakeSelect"></select>
+      </div>
+      <div class="form-group">
+        <label>Στήλη Τύπου / Κατηγορίας (π.χ. Rally 2)</label>
+        <select id="colTypeSelect"></select>
+      </div>
+      <div class="preview-box" id="mapPreview"></div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('mapModal')">Άκυρο</button>
+        <button class="btn btn-primary" id="btnConfirmImport">Φόρτωση Λίστας</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Entry -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal">
+      <h3 id="editTitle">Επεξεργασία</h3>
+      <div class="form-group">
+        <label>Ώρα Εκκίνησης (ΩΩ:ΛΛ:ΔΔ)</label>
+        <div class="inline-row">
+          <button class="btn" id="btnStartMinus">-1'</button>
+          <input type="text" id="editStartInput" class="mono" placeholder="10:12:00">
+          <button class="btn" id="btnStartPlus">+1'</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Ώρα Άφιξης (ΩΩ:ΛΛ:ΔΔ.χχχ) — Κενό αν δεν πέρασε</label>
+        <input type="text" id="editArrInput" class="mono" placeholder="10:17:39.420">
+      </div>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-danger" id="btnToggleDNF">DNF</button>
+          <button class="btn btn-amber" id="btnClearPass">Ακύρωση Άφιξης</button>
+          <button class="btn" id="btnReturnBottom">Επιστροφή κάτω</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('editModal')">Κλείσιμο</button>
+        <button class="btn btn-green" id="btnSaveEdit">Αποθήκευση</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Single Car -->
+  <div class="modal-backdrop" id="addCarModal">
+    <div class="modal">
+      <h3>Προσθήκη Αγωνιστικού</h3>
+      <div class="form-group">
+        <label>Αριθμός (Νο)</label>
+        <input type="text" id="addCarNo" placeholder="π.χ. 42">
+      </div>
+      <div class="form-group">
+        <label>Μάρκα</label>
+        <input type="text" id="addCarMake" placeholder="π.χ. Skoda">
+      </div>
+      <div class="form-group">
+        <label>Τύπος / Κατηγορία</label>
+        <input type="text" id="addCarType" placeholder="π.χ. Rally 2">
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('addCarModal')">Άκυρο</button>
+        <button class="btn btn-primary" id="btnSaveNewCar">Προσθήκη</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Menu / Reset / Demo -->
+  <div class="modal-backdrop" id="menuModal">
+    <div class="modal">
+      <h3>Εργαλεία & Ρυθμίσεις</h3>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-primary" id="btnLoadDemo">🧪 Φόρτωση Δοκιμαστικών Συμμετοχών (1–15)</button>
+        <button class="btn btn-amber" id="btnResetStage">🔄 Καθαρισμός Μπακλαβά (Κρατάει τη λίστα συμμετοχών)</button>
+        <button class="btn btn-danger" id="btnFullReset">🗑️ Πλήρης Διαγραφή Όλων</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('menuModal')">Κλείσιμο</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- State ---
+    const STORAGE_KEY = 'rally_baklava_v1';
+    let state = {
+      stageName: 'Ειδική Διαδρομή 1',
+      roster: [],   // [{ no: "1", make: "Ford", type: "Rally 2" }]
+      baklava: []   // [{ no, make, type, startMs, arrivalMs (null|number), dnf (bool) }]
+    };
+
+    let rawExcelRows = [];
+    let editingNo = null;
+
+    // --- Persistence ---
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) { console.error(e); }
+      document.getElementById('stageName').value = state.stageName || 'Ειδική Διαδρομή 1';
+    }
+
+    function saveState() {
+      state.stageName = document.getElementById('stageName').value.trim() || 'Ειδική';
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // --- Time Helpers ---
+    function pad(n, len = 2) {
+      return String(Math.floor(Math.abs(n))).padStart(len, '0');
+    }
+
+    function formatStart(ms) {
+      if (ms == null) return '--:--:--';
+      const d = new Date(ms);
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function formatArrival(ms) {
+      if (ms == null) return '';
+      const d = new Date(ms);
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
+    }
+
+    function formatDuration(diffMs) {
+      if (diffMs < 0) return 'ΛΑΘΟΣ';
+      const totalSec = Math.floor(diffMs / 1000);
+      const ms = diffMs % 1000;
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (hrs > 0) return `${hrs}:${pad(mins)}:${pad(secs)}.${pad(ms, 3)}`;
+      return `${pad(mins)}:${pad(secs)}.${pad(ms, 3)}`;
+    }
+
+    function formatDelta(diffMs) {
+      const totalSec = Math.floor(diffMs / 1000);
+      const ms = diffMs % 1000;
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `+${mins}:${pad(secs)}.${pad(ms, 3)}`;
+    }
+
+    function computeNetMs(entry) {
+      if (entry.dnf || entry.arrivalMs == null || entry.startMs == null) return null;
+      let diff = entry.arrivalMs - entry.startMs;
+      // Handle midnight rollover if arrival is after 00:00 and start was before 23:59
+      if (diff < -12 * 3600 * 1000) diff += 24 * 3600 * 1000;
+      return diff >= 0 ? diff : null;
+    }
+
+    function parseTimeInput(str, referenceMs) {
+      const clean = str.trim();
+      if (!clean) return null;
+      const match = clean.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.(\d{1,3}))?$/);
+      if (!match) return undefined; // invalid format
+      const h = parseInt(match[1], 10);
+      const m = parseInt(match[2], 10);
+      const s = match[3] ? parseInt(match[3], 10) : 0;
+      const ms = match[4] ? parseInt(match[4].padEnd(3, '0'), 10) : 0;
+      if (h > 23 || m > 59 || s > 59) return undefined;
+      const d = new Date(referenceMs || Date.now());
+      d.setHours(h, m, s, ms);
+      return d.getTime();
+    }
+
+    function vibrate(pattern) {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // --- Live Clock ---
+    function updateClock() {
+      const d = new Date();
+      document.getElementById('liveClock').textContent =
+        `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+    setInterval(updateClock, 250);
+    updateClock();
+
+    // --- Long Press Utility ---
+    function attachHold(el, progressEl, durationMs, onComplete, shouldAllow) {
+      let timer = null;
+      let startX = 0;
+      let startY = 0;
+      let lockedTime = null;
+      let active = false;
+
+      function cancel() {
+        if (!active) return;
+        active = false;
+        clearTimeout(timer);
+        timer = null;
+        lockedTime = null;
+        progressEl.style.transition = 'none';
+        progressEl.style.width = '0%';
+      }
+
+      el.addEventListener('contextmenu', e => e.preventDefault());
+
+      el.addEventListener('pointerdown', e => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.target.closest('.edit-btn')) return;
+        if (shouldAllow && !shouldAllow()) return;
+
+        active = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        lockedTime = Date.now(); // Lock exact moment of initial touch
+
+        progressEl.style.transition = 'none';
+        progressEl.style.width = '0%';
+        void progressEl.offsetWidth; // force reflow
+        progressEl.style.transition = `width ${durationMs}ms linear`;
+        progressEl.style.width = '100%';
+
+        vibrate(20);
+
+        timer = setTimeout(() => {
+          const captured = lockedTime;
+          cancel();
+          vibrate([70, 40, 70]);
+          onComplete(captured);
+        }, durationMs);
+      });
+
+      el.addEventListener('pointermove', e => {
+        if (!active) return;
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 14) {
+          cancel();
+        }
+      });
+
+      el.addEventListener('pointerup', cancel);
+      el.addEventListener('pointercancel', cancel);
+      el.addEventListener('pointerleave', cancel);
+    }
+
+    // --- Core Actions ---
+    function startCar(carNo, capturedMs) {
+      const car = state.roster.find(c => c.no === carNo);
+      if (!car) return;
+      if (state.baklava.some(b => b.no === carNo)) return;
+
+      // Round down to exact minute (seconds=0, ms=0)
+      const d = new Date(capturedMs);
+      d.setSeconds(0, 0);
+      const roundedStartMs = d.getTime();
+
+      state.baklava.push({
+        no: car.no,
+        make: car.make,
+        type: car.type,
+        startMs: roundedStartMs,
+        arrivalMs: null,
+        dnf: false
+      });
+
+      saveState();
+      render();
+      showToast(`Εκκίνηση Νο ${car.no} στις ${formatStart(roundedStartMs)}`);
+
+      const container = document.getElementById('baklavaContainer');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function recordPassage(carNo, capturedMs) {
+      const entry = state.baklava.find(b => b.no === carNo);
+      if (!entry || entry.dnf || entry.arrivalMs != null) return;
+
+      entry.arrivalMs = capturedMs;
+      saveState();
+      render();
+      showToast(`Διέλευση Νο ${entry.no}: ${formatArrival(capturedMs)}`);
+    }
+
+    // --- Render ---
+    function render() {
+      renderBaklava();
+      renderBottomNumbers();
+    }
+
+    function renderBaklava() {
+      const tbody = document.getElementById('baklavaBody');
+      const emptyEl = document.getElementById('emptyBaklava');
+      tbody.innerHTML = '';
+
+      if (state.baklava.length === 0) {
+        emptyEl.style.display = 'block';
+        return;
+      }
+      emptyEl.style.display = 'none';
+
+      // Find fastest net time among all finished non-DNF cars
+      let fastestMs = Infinity;
+      state.baklava.forEach(entry => {
+        const net = computeNetMs(entry);
+        if (net !== null && net < fastestMs) fastestMs = net;
+      });
+
+      state.baklava.forEach((entry, idx) => {
+        const tr = document.createElement('tr');
+        const netMs = computeNetMs(entry);
+        const isFastest = netMs !== null && netMs === fastestMs;
+
+        if (entry.dnf) tr.classList.add('status-dnf');
+        else if (isFastest) tr.classList.add('status-fastest');
+        else if (entry.arrivalMs != null) tr.classList.add('status-finished');
+        else tr.classList.add('status-pending');
+
+        let arrHtml = `<span class="pending-hint">Κράτημα 2"</span>`;
+        let diffHtml = `—`;
+
+        if (entry.dnf) {
+          arrHtml = `<span class="dnf-badge">DNF</span>`;
+          diffHtml = `<span class="dnf-badge">ΕΓΚΑΤ.</span>`;
+        } else if (entry.arrivalMs != null) {
+          arrHtml = `<span class="mono">${formatArrival(entry.arrivalMs)}</span>`;
+          if (netMs === null) {
+            diffHtml = `<span class="dnf-badge">ΛΑΘΟΣ</span>`;
+          } else if (isFastest) {
+            diffHtml = `<span class="mono fastest-text">${formatDuration(netMs)}</span><span class="sub-time" style="color:#86efac;">ΤΑΧΥΤΕΡΟΣ</span>`;
+          } else {
+            const delta = netMs - fastestMs;
+            diffHtml = `<span class="mono">${formatDelta(delta)}</span><span class="sub-time mono">${formatDuration(netMs)}</span>`;
+          }
+        }
+
+        tr.innerHTML = `
+          <td class="col-aa">${idx + 1}<div class="row-progress"></div></td>
+          <td class="col-no"><span class="car-no-badge">${escapeHtml(entry.no)}</span></td>
+          <td class="col-start mono">${formatStart(entry.startMs)}</td>
+          <td class="col-arr">${arrHtml}</td>
+          <td class="col-diff">${diffHtml}</td>
+          <td class="col-make">${escapeHtml(entry.make)}</td>
+          <td class="col-type">${escapeHtml(entry.type)}</td>
+          <td class="col-act"><button class="edit-btn" title="Επεξεργασία">⋮</button></td>
+        `;
+
+        // Progress overlay needs to span full row
+        const prog = document.createElement('div');
+        prog.className = 'row-progress';
+        tr.querySelector('.row-progress').remove();
+        tr.appendChild(prog);
+
+        // Attach 2-second hold for pending cars
+        attachHold(
+          tr,
+          prog,
+          2000,
+          (capturedMs) => recordPassage(entry.no, capturedMs),
+          () => !entry.dnf && entry.arrivalMs == null
+        );
+
+        tr.querySelector('.edit-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openEditModal(entry.no);
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderBottomNumbers() {
+      const grid = document.getElementById('numbersGrid');
+      grid.innerHTML = '';
+
+      const startedSet = new Set(state.baklava.map(b => b.no));
+      const available = state.roster.filter(c => !startedSet.has(c.no));
+      document.getElementById('availCount').textContent = available.length;
+
+      if (available.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1; color:var(--muted); font-size:0.78rem; text-align:center; padding:12px;">
+          ${state.roster.length === 0 ? 'Εισάγετε αρχείο Excel ή πατήστε ⚙️ για δοκιμαστικά.' : 'Όλα τα αγωνιστικά έχουν ξεκινήσει.'}
+        </div>`;
+        return;
+      }
+
+      available.forEach(car => {
+        const btn = document.createElement('div');
+        btn.className = 'num-btn';
+        btn.innerHTML = `<div class="num-progress"></div><span>${escapeHtml(car.no)}</span>`;
+        const prog = btn.querySelector('.num-progress');
+
+        // 1-second hold to start car
+        attachHold(btn, prog, 1000, (capturedMs) => startCar(car.no, capturedMs));
+        grid.appendChild(btn);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // --- Modals Helpers ---
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    // --- Edit Modal Logic ---
+    function openEditModal(carNo) {
+      const entry = state.baklava.find(b => b.no === carNo);
+      if (!entry) return;
+      editingNo = carNo;
+
+      document.getElementById('editTitle').textContent = `Νο ${entry.no} — ${entry.make} ${entry.type}`;
+      document.getElementById('editStartInput').value = formatStart(entry.startMs);
+      document.getElementById('editArrInput').value = entry.arrivalMs != null ? formatArrival(entry.arrivalMs) : '';
+      document.getElementById('btnToggleDNF').textContent = entry.dnf ? 'Ακύρωση DNF' : 'Εγκατάλειψη (DNF)';
+
+      openModal('editModal');
+    }
+
+    function shiftEditStart(deltaMin) {
+      const inp = document.getElementById('editStartInput');
+      const entry = state.baklava.find(b => b.no === editingNo);
+      const parsed = parseTimeInput(inp.value, entry?.startMs);
+      if (parsed && parsed !== undefined) {
+        inp.value = formatStart(parsed + deltaMin * 60000);
+      }
+    }
+
+    document.getElementById('btnStartMinus').onclick = () => shiftEditStart(-1);
+    document.getElementById('btnStartPlus').onclick = () => shiftEditStart(1);
+
+    document.getElementById('btnSaveEdit').onclick = () => {
+      const entry = state.baklava.find(b => b.no === editingNo);
+      if (!entry) return;
+
+      const newStart = parseTimeInput(document.getElementById('editStartInput').value, entry.startMs);
+      if (newStart === undefined || newStart === null) {
+        alert('Μη έγκυρη ώρα εκκίνησης. Χρησιμοποιήστε μορφή ΩΩ:ΛΛ:ΔΔ (π.χ. 10:12:00)');
+        return;
+      }
+
+      const arrStr = document.getElementById('editArrInput').value.trim();
+      let newArr = null;
+      if (arrStr !== '') {
+        newArr = parseTimeInput(arrStr, entry.arrivalMs || entry.startMs);
+        if (newArr === undefined) {
+          alert('Μη έγκυρη ώρα άφιξης. Χρησιμοποιήστε μορφή ΩΩ:ΛΛ:ΔΔ.χχχ (π.χ. 10:17:39.420)');
+          return;
+        }
+      }
+
+      entry.startMs = newStart;
+      entry.arrivalMs = newArr;
+      if (newArr !== null) entry.dnf = false;
+
+      saveState();
+      render();
+      closeModal('editModal');
+      showToast(`Ενημερώθηκε το Νο ${entry.no}`);
+    };
+
+    document.getElementById('btnToggleDNF').onclick = () => {
+      const entry = state.baklava.find(b => b.no === editingNo);
+      if (!entry) return;
+      entry.dnf = !entry.dnf;
+      if (entry.dnf) entry.arrivalMs = null;
+      saveState();
+      render();
+      closeModal('editModal');
+      showToast(entry.dnf ? `Νο ${entry.no}: DNF` : `Νο ${entry.no}: Ακύρωση DNF`);
+    };
+
+    document.getElementById('btnClearPass').onclick = () => {
+      const entry = state.baklava.find(b => b.no === editingNo);
+      if (!entry) return;
+      entry.arrivalMs = null;
+      entry.dnf = false;
+      saveState();
+      render();
+      closeModal('editModal');
+      showToast(`Ακυρώθηκε η άφιξη του Νο ${entry.no}`);
+    };
+
+    document.getElementById('btnReturnBottom').onclick = () => {
+      state.baklava = state.baklava.filter(b => b.no !== editingNo);
+      saveState();
+      render();
+      closeModal('editModal');
+      showToast(`Το Νο ${editingNo} επέστρεψε στα διαθέσιμα`);
+    };
+
+    // --- Excel Import & Mapping ---
+    document.getElementById('btnImport').onclick = () => {
+      if (typeof XLSX === 'undefined') {
+        alert('Η βιβλιοθήκη Excel δεν έχει φορτωθεί. Ανοίξτε την εφαρμογή μία φορά με Internet.');
+        return;
+      }
+      document.getElementById('excelInput').value = '';
+      document.getElementById('excelInput').click();
+    };
+
+    document.getElementById('excelInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          rawExcelRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' })
+            .filter(r => r.some(cell => String(cell).trim() !== ''));
+
+          if (rawExcelRows.length === 0) {
+            alert('Το αρχείο είναι κενό.');
+            return;
+          }
+          populateMappingModal();
+          openModal('mapModal');
+        } catch (err) {
+          alert('Σφάλμα ανάγνωσης αρχείου Excel: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    function populateMappingModal() {
+      const maxCols = Math.max(...rawExcelRows.slice(0, 10).map(r => r.length));
+      const firstRow = rawExcelRows[0] || [];
+
+      const selects = ['colNoSelect', 'colMakeSelect', 'colTypeSelect'];
+      selects.forEach(id => {
+        const sel = document.getElementById(id);
+        sel.innerHTML = '';
+        for (let i = 0; i < maxCols; i++) {
+          const colLetter = XLSX.utils.encode_col(i);
+          const sample = String(firstRow[i] || '').slice(0, 25);
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = `Στήλη ${colLetter}${sample ? ` (${sample})` : ''}`;
+          sel.appendChild(opt);
+        }
+      });
+
+      // Smart auto-detection
+      const lowerHeaders = firstRow.map(h => String(h).toLowerCase());
+      const findIdx = (keys, fallback) => {
+        const idx = lowerHeaders.findIndex(h => keys.some(k => h.includes(k)));
+        return idx >= 0 ? idx : Math.min(fallback, maxCols - 1);
+      };
+
+      document.getElementById('colNoSelect').value = findIdx(['no', 'νο', 'αριθμ', 'num', '#'], 0);
+      document.getElementById('colMakeSelect').value = findIdx(['μαρκ', 'make', 'οχημ', 'αυτοκ', 'car', 'brand'], 1);
+      document.getElementById('colTypeSelect').value = findIdx(['τυπ', 'κατηγ', 'class', 'cat', 'model', 'μοντελ'], 2);
+
+      updateMapPreview();
+    }
+
+    function updateMapPreview() {
+      const hasHeader = document.getElementById('hasHeaderChk').checked;
+      const cNo = parseInt(document.getElementById('colNoSelect').value, 10);
+      const cMake = parseInt(document.getElementById('colMakeSelect').value, 10);
+      const cType = parseInt(document.getElementById('colTypeSelect').value, 10);
+
+      const startIdx = hasHeader ? 1 : 0;
+      const sample = rawExcelRows.slice(startIdx, startIdx + 4);
+      const html = sample.map(r =>
+        `<div><b>Νο ${escapeHtml(r[cNo])}</b> — ${escapeHtml(r[cMake])} | ${escapeHtml(r[cType])}</div>`
+      ).join('');
+      document.getElementById('mapPreview').innerHTML = html || 'Δεν υπάρχουν γραμμές.';
+    }
+
+    ['hasHeaderChk', 'colNoSelect', 'colMakeSelect', 'colTypeSelect'].forEach(id => {
+      document.getElementById(id).addEventListener('change', updateMapPreview);
+    });
+
+    document.getElementById('btnConfirmImport').onclick = () => {
+      const hasHeader = document.getElementById('hasHeaderChk').checked;
+      const cNo = parseInt(document.getElementById('colNoSelect').value, 10);
+      const cMake = parseInt(document.getElementById('colMakeSelect').value, 10);
+      const cType = parseInt(document.getElementById('colTypeSelect').value, 10);
+
+      const startIdx = hasHeader ? 1 : 0;
+      const newRoster = [];
+      const seen = new Set();
+
+      for (let i = startIdx; i < rawExcelRows.length; i++) {
+        const r = rawExcelRows[i];
+        const no = String(r[cNo] ?? '').trim();
+        if (!no || seen.has(no)) continue;
+        seen.add(no);
+        newRoster.push({
+          no,
+          make: String(r[cMake] ?? '').trim(),
+          type: String(r[cType] ?? '').trim()
+        });
+      }
+
+      if (newRoster.length === 0) {
+        alert('Δεν βρέθηκαν έγκυροι αριθμοί αγωνιστικών.');
+        return;
+      }
+
+      // Sort numerically where possible
+      newRoster.sort((a, b) => a.no.localeCompare(b.no, undefined, { numeric: true }));
+
+      state.roster = newRoster;
+      saveState();
+      render();
+      closeModal('mapModal');
+      showToast(`Φορτώθηκαν ${newRoster.length} συμμετοχές`);
+    };
+
+    // --- Excel Export ---
+    document.getElementById('btnExport').onclick = () => {
+      if (typeof XLSX === 'undefined') {
+        alert('Η βιβλιοθήκη Excel δεν είναι διαθέσιμη.');
+        return;
+      }
+      if (state.baklava.length === 0) {
+        alert('Ο μπακλαβάς είναι άδειος.');
+        return;
+      }
+
+      let fastestMs = Infinity;
+      state.baklava.forEach(entry => {
+        const net = computeNetMs(entry);
+        if (net !== null && net < fastestMs) fastestMs = net;
+      });
+
+      const rows = state.baklava.map((entry, idx) => {
+        const net = computeNetMs(entry);
+        let diffStr = '';
+        let netStr = '';
+        let statusStr = 'Σε εξέλιξη';
+
+        if (entry.dnf) {
+          statusStr = 'DNF';
+        } else if (entry.arrivalMs != null) {
+          statusStr = 'Τερμάτισε';
+          if (net !== null) {
+            netStr = formatDuration(net);
+            diffStr = net === fastestMs ? 'ΤΑΧΥΤΕΡΟΣ (0:00.000)' : formatDelta(net - fastestMs);
+          }
+        }
+
+        return {
+          'Α/Α': idx + 1,
+          'Νο': entry.no,
+          'Ώρα Εκκίνησης': formatStart(entry.startMs),
+          'Ώρα Άφιξης': entry.arrivalMs != null ? formatArrival(entry.arrivalMs) : '',
+          'Χρόνος Ειδικής': netStr,
+          'Διαφορά': diffStr,
+          'Κατάσταση': statusStr,
+          'Μάρκα': entry.make,
+          'Τύπος': entry.type
+        };
+      });
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Μπακλαβάς');
+      const safeName = (state.stageName || 'baklavas').replace(/[^\p{L}\p{N}_-]+/gu, '_');
+      XLSX.writeFile(wb, `${safeName}.xlsx`);
+    };
+
+    // --- Add Single Car ---
+    document.getElementById('btnAddCar').onclick = () => {
+      document.getElementById('addCarNo').value = '';
+      document.getElementById('addCarMake').value = '';
+      document.getElementById('addCarType').value = '';
+      openModal('addCarModal');
+    };
+
+    document.getElementById('btnSaveNewCar').onclick = () => {
+      const no = document.getElementById('addCarNo').value.trim();
+      if (!no) return;
+      if (state.roster.some(c => c.no === no)) {
+        alert('Υπάρχει ήδη αυτός ο αριθμός στη λίστα.');
+        return;
+      }
+      state.roster.push({
+        no,
+        make: document.getElementById('addCarMake').value.trim(),
+        type: document.getElementById('addCarType').value.trim()
+      });
+      state.roster.sort((a, b) => a.no.localeCompare(b.no, undefined, { numeric: true }));
+      saveState();
+      render();
+      closeModal('addCarModal');
+      showToast(`Προστέθηκε το Νο ${no}`);
+    };
+
+    // --- Menu Actions ---
+    document.getElementById('btnMenu').onclick = () => openModal('menuModal');
+
+    document.getElementById('btnLoadDemo').onclick = () => {
+      state.roster = [
+        { no: '1', make: 'Skoda', type: 'Rally 2' },
+        { no: '2', make: 'Ford', type: 'Rally 2' },
+        { no: '4', make: 'Hyundai', type: 'Rally 2' },
+        { no: '5', make: 'Citroen', type: 'Rally 2' },
+        { no: '6', make: 'Peugeot', type: 'Rally 4' },
+        { no: '9', make: 'Opel', type: 'Rally 4' },
+        { no: '10', make: 'Renault', type: 'Rally 3' },
+        { no: '12', make: 'Ford', type: 'Rally 3' },
+        { no: '14', make: 'Mitsubishi', type: 'N4' },
+        { no: '15', make: 'Subaru', type: 'N4' }
+      ];
+      state.baklava = [];
+      saveState();
+      render();
+      closeModal('menuModal');
+      showToast('Φορτώθηκαν δοκιμαστικές συμμετοχές');
+    };
+
+    document.getElementById('btnResetStage').onclick = () => {
+      if (!confirm('Να καθαρίσει ο μπακλαβάς; Τα νούμερα θα επιστρέψουν κάτω.')) return;
+      state.baklava = [];
+      saveState();
+      render();
+      closeModal('menuModal');
+      showToast('Ο μπακλαβάς καθάρισε');
+    };
+
+    document.getElementById('btnFullReset').onclick = () => {
+      if (!confirm('Πλήρης διαγραφή λίστας συμμετοχών και μπακλαβά;')) return;
+      state.roster = [];
+      state.baklava = [];
+      saveState();
+      render();
+      closeModal('menuModal');
+      showToast('Όλα τα δεδομένα διαγράφηκαν');
+    };
+
+    document.getElementById('stageName').addEventListener('change', saveState);
+
+    // --- Service Worker Registration ---
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(console.error);
+    }
+
+    // --- Init ---
+    loadState();
+    render();
+  </script>
+</body>
+</html>
