@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
-  <title>Μπακλαβάς Ράλλυ v1.1</title>
+  <title>Μπακλαβάς Ράλλυ v1.2</title>
   <link rel="manifest" href="manifest.json">
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
@@ -134,7 +134,6 @@
 
     table {
       width: 100%;
-      min-width: 820px;
       border-collapse: collapse;
       font-size: 0.84rem;
     }
@@ -155,15 +154,14 @@
     }
 
     /* Generous column widths so no data is clipped */
-    th.col-aa, td.col-aa { width: 42px; text-align: center; }
-    th.col-no, td.col-no { width: 56px; text-align: center; }
-    th.col-start, td.col-start { width: 88px; white-space: nowrap; }
-    th.col-arr, td.col-arr { width: 118px; white-space: nowrap; }
-    th.col-diff, td.col-diff { width: 105px; white-space: nowrap; }
-    th.col-make, td.col-make { width: 105px; white-space: nowrap; }
-    th.col-type, td.col-type { width: 105px; white-space: nowrap; }
-    th.col-comm, td.col-comm { min-width: 200px; white-space: normal; word-break: break-word; }
-    th.col-act, td.col-act { width: 38px; text-align: center; }
+    th.col-aa, td.col-aa { width: 42px; min-width: 42px; text-align: center; }
+    th.col-no, td.col-no { width: 56px; min-width: 56px; text-align: center; }
+    th.col-start, td.col-start { width: 88px; min-width: 88px; white-space: nowrap; }
+    th.col-arr, td.col-arr { width: 118px; min-width: 118px; white-space: nowrap; }
+    th.col-diff, td.col-diff { width: 105px; min-width: 105px; white-space: nowrap; }
+    th.col-extra, td.col-extra { min-width: 115px; white-space: nowrap; }
+    th.col-comm, td.col-comm { min-width: 210px; white-space: normal; word-break: break-word; }
+    th.col-act, td.col-act { width: 38px; min-width: 38px; text-align: center; }
 
     tbody tr {
       position: relative;
@@ -374,7 +372,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       max-height: 90dvh;
       overflow-y: auto;
       padding: 16px;
@@ -407,6 +405,44 @@
       font-size: 0.92rem;
       font-family: inherit;
       resize: vertical;
+    }
+
+    .cols-checklist {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      max-height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .col-chk-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .col-chk-item input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    .col-chk-sample {
+      color: var(--muted);
+      font-size: 0.74rem;
+      margin-left: auto;
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .quick-chips {
@@ -481,7 +517,7 @@
       <div class="clock-box">
         <div class="clock-row">
           <div class="clock" id="liveClock">00:00:00</div>
-          <span class="ver-badge">v1.1</span>
+          <span class="ver-badge">v1.2</span>
         </div>
         <input type="text" id="stageName" class="stage-title" value="Ειδική Διαδρομή 1" aria-label="Όνομα Ειδικής">
       </div>
@@ -495,19 +531,7 @@
 
     <div class="baklava-container" id="baklavaContainer">
       <table>
-        <thead>
-          <tr>
-            <th class="col-aa">Α/Α</th>
-            <th class="col-no">Νο</th>
-            <th class="col-start">Εκκίνηση</th>
-            <th class="col-arr">Άφιξη</th>
-            <th class="col-diff">Διαφορά</th>
-            <th class="col-make">Μάρκα</th>
-            <th class="col-type">Τύπος</th>
-            <th class="col-comm">Σχόλια</th>
-            <th class="col-act"></th>
-          </tr>
-        </thead>
+        <thead id="baklavaHead"></thead>
         <tbody id="baklavaBody"></tbody>
       </table>
       <div class="empty-state" id="emptyBaklava">
@@ -527,10 +551,10 @@
 
   <div class="toast" id="toast"></div>
 
-  <!-- Modal: Excel Column Mapping -->
+  <!-- Modal: Excel Column Mapping (Dynamic) -->
   <div class="modal-backdrop" id="mapModal">
     <div class="modal">
-      <h3>Αντιστοίχιση Στηλών Excel</h3>
+      <h3>Επιλογή Στηλών από Excel</h3>
       <div class="form-group">
         <label style="display:flex; align-items:center; gap:8px; color:var(--text);">
           <input type="checkbox" id="hasHeaderChk" checked style="width:auto;">
@@ -538,16 +562,12 @@
         </label>
       </div>
       <div class="form-group">
-        <label>Στήλη Αριθμού Αγωνιστικού (Νο)</label>
+        <label>Στήλη Αριθμού Αγωνιστικού (Νο) — Υποχρεωτική</label>
         <select id="colNoSelect"></select>
       </div>
       <div class="form-group">
-        <label>Στήλη Μάρκας (π.χ. Ford)</label>
-        <select id="colMakeSelect"></select>
-      </div>
-      <div class="form-group">
-        <label>Στήλη Τύπου / Κατηγορίας (π.χ. Rally 2)</label>
-        <select id="colTypeSelect"></select>
+        <label>Επιπλέον στήλες που θέλετε στον μπακλαβά:</label>
+        <div class="cols-checklist" id="extraColsList"></div>
       </div>
       <div class="preview-box" id="mapPreview"></div>
       <div class="modal-actions">
@@ -597,7 +617,7 @@
     </div>
   </div>
 
-  <!-- Modal: Add Single Car -->
+  <!-- Modal: Add Single Car (Dynamic) -->
   <div class="modal-backdrop" id="addCarModal">
     <div class="modal">
       <h3>Προσθήκη Αγωνιστικού</h3>
@@ -605,14 +625,7 @@
         <label>Αριθμός (Νο)</label>
         <input type="text" id="addCarNo" placeholder="π.χ. 42">
       </div>
-      <div class="form-group">
-        <label>Μάρκα</label>
-        <input type="text" id="addCarMake" placeholder="π.χ. Skoda">
-      </div>
-      <div class="form-group">
-        <label>Τύπος / Κατηγορία</label>
-        <input type="text" id="addCarType" placeholder="π.χ. Rally 2">
-      </div>
+      <div id="addCarExtraFields"></div>
       <div class="modal-actions">
         <button class="btn" onclick="closeModal('addCarModal')">Άκυρο</button>
         <button class="btn btn-primary" id="btnSaveNewCar">Προσθήκη</button>
@@ -640,23 +653,37 @@
     const STORAGE_KEY = 'rally_baklava_v1';
     let state = {
       stageName: 'Ειδική Διαδρομή 1',
-      roster: [],   // [{ no: "1", make: "Ford", type: "Rally 2" }]
-      baklava: []   // [{ no, make, type, startMs, arrivalMs, dnf, comment }]
+      extraCols: ['Μάρκα', 'Τύπος'],
+      roster: [],   // [{ no: "1", extra: { "Μάρκα": "Ford", "Τύπος": "Rally 2" } }]
+      baklava: []   // [{ no, extra: {}, startMs, arrivalMs, dnf, comment }]
     };
 
     let rawExcelRows = [];
     let editingNo = null;
 
-    // --- Persistence ---
+    // --- Persistence & Migration from v1.0/v1.1 ---
+    function migrateItem(item) {
+      if (item.extra && typeof item.extra === 'object') return item;
+      const extra = {};
+      if (item.make !== undefined) extra['Μάρκα'] = item.make;
+      if (item.type !== undefined) extra['Τύπος'] = item.type;
+      return { ...item, extra };
+    }
+
     function loadState() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          state = { ...state, ...parsed };
+          state = {
+            stageName: parsed.stageName || 'Ειδική Διαδρομή 1',
+            extraCols: Array.isArray(parsed.extraCols) ? parsed.extraCols : ['Μάρκα', 'Τύπος'],
+            roster: (parsed.roster || []).map(migrateItem),
+            baklava: (parsed.baklava || []).map(migrateItem)
+          };
         }
       } catch (e) { console.error(e); }
-      document.getElementById('stageName').value = state.stageName || 'Ειδική Διαδρομή 1';
+      document.getElementById('stageName').value = state.stageName;
     }
 
     function saveState() {
@@ -813,8 +840,7 @@
 
       state.baklava.push({
         no: car.no,
-        make: car.make,
-        type: car.type,
+        extra: { ...(car.extra || {}) },
         startMs: roundedStartMs,
         arrivalMs: null,
         dnf: false,
@@ -841,8 +867,29 @@
 
     // --- Render ---
     function render() {
+      renderBaklavaHeader();
       renderBaklava();
       renderBottomNumbers();
+    }
+
+    function renderBaklavaHeader() {
+      const thead = document.getElementById('baklavaHead');
+      const extraHeaders = state.extraCols
+        .map(col => `<th class="col-extra">${escapeHtml(col)}</th>`)
+        .join('');
+
+      thead.innerHTML = `
+        <tr>
+          <th class="col-aa">Α/Α</th>
+          <th class="col-no">Νο</th>
+          <th class="col-start">Εκκίνηση</th>
+          <th class="col-arr">Άφιξη</th>
+          <th class="col-diff">Διαφορά</th>
+          ${extraHeaders}
+          <th class="col-comm">Σχόλια</th>
+          <th class="col-act"></th>
+        </tr>
+      `;
     }
 
     function renderBaklava() {
@@ -890,6 +937,10 @@
           }
         }
 
+        const extraTds = state.extraCols
+          .map(col => `<td class="col-extra">${escapeHtml((entry.extra && entry.extra[col]) || '')}</td>`)
+          .join('');
+
         const commText = (entry.comment || '').trim();
         const commHtml = commText
           ? `<span class="comment-trigger">${escapeHtml(commText)}</span>`
@@ -901,8 +952,7 @@
           <td class="col-start mono">${formatStart(entry.startMs)}</td>
           <td class="col-arr">${arrHtml}</td>
           <td class="col-diff">${diffHtml}</td>
-          <td class="col-make">${escapeHtml(entry.make)}</td>
-          <td class="col-type">${escapeHtml(entry.type)}</td>
+          ${extraTds}
           <td class="col-comm">${commHtml}</td>
           <td class="col-act"><button class="edit-btn" title="Επεξεργασία">⋮</button></td>
         `;
@@ -975,7 +1025,13 @@
       if (!entry) return;
       editingNo = carNo;
 
-      document.getElementById('editTitle').textContent = `Νο ${entry.no} — ${entry.make} ${entry.type}`;
+      const extraSummary = state.extraCols
+        .map(c => (entry.extra && entry.extra[c]) || '')
+        .filter(Boolean)
+        .slice(0, 2)
+        .join(' · ');
+
+      document.getElementById('editTitle').textContent = `Νο ${entry.no}${extraSummary ? ' — ' + extraSummary : ''}`;
       document.getElementById('editStartInput').value = formatStart(entry.startMs);
       document.getElementById('editArrInput').value = entry.arrivalMs != null ? formatArrival(entry.arrivalMs) : '';
       document.getElementById('editCommentInput').value = entry.comment || '';
@@ -1068,7 +1124,7 @@
       showToast(`Το Νο ${editingNo} επέστρεψε στα διαθέσιμα`);
     };
 
-    // --- Excel Import & Mapping ---
+    // --- Excel Import & Dynamic Column Selection ---
     document.getElementById('btnImport').onclick = () => {
       if (typeof XLSX === 'undefined') {
         alert('Η βιβλιοθήκη Excel δεν έχει φορτωθεί. Ανοίξτε την εφαρμογή μία φορά με Internet.');
@@ -1104,60 +1160,101 @@
       reader.readAsArrayBuffer(file);
     });
 
+    function getExcelColName(idx) {
+      const hasHeader = document.getElementById('hasHeaderChk').checked;
+      const colLetter = XLSX.utils.encode_col(idx);
+      if (hasHeader && rawExcelRows[0] && String(rawExcelRows[0][idx] ?? '').trim() !== '') {
+        return String(rawExcelRows[0][idx]).trim();
+      }
+      return `Στήλη ${colLetter}`;
+    }
+
     function populateMappingModal() {
       const maxCols = Math.max(...rawExcelRows.slice(0, 10).map(r => r.length));
       const firstRow = rawExcelRows[0] || [];
 
-      const selects = ['colNoSelect', 'colMakeSelect', 'colTypeSelect'];
-      selects.forEach(id => {
-        const sel = document.getElementById(id);
-        sel.innerHTML = '';
-        for (let i = 0; i < maxCols; i++) {
-          const colLetter = XLSX.utils.encode_col(i);
-          const sample = String(firstRow[i] || '').slice(0, 25);
-          const opt = document.createElement('option');
-          opt.value = i;
-          opt.textContent = `Στήλη ${colLetter}${sample ? ` (${sample})` : ''}`;
-          sel.appendChild(opt);
-        }
-      });
+      const noSel = document.getElementById('colNoSelect');
+      noSel.innerHTML = '';
+      for (let i = 0; i < maxCols; i++) {
+        const colLetter = XLSX.utils.encode_col(i);
+        const sample = String(firstRow[i] || '').slice(0, 28);
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `Στήλη ${colLetter}${sample ? ` (${sample})` : ''}`;
+        noSel.appendChild(opt);
+      }
 
+      // Smart auto-detection for Car Number column
       const lowerHeaders = firstRow.map(h => String(h).toLowerCase());
-      const findIdx = (keys, fallback) => {
-        const idx = lowerHeaders.findIndex(h => keys.some(k => h.includes(k)));
-        return idx >= 0 ? idx : Math.min(fallback, maxCols - 1);
-      };
+      const noIdx = lowerHeaders.findIndex(h => ['no', 'νο', 'αριθμ', 'num', '#'].some(k => h.includes(k)));
+      noSel.value = noIdx >= 0 ? noIdx : 0;
 
-      document.getElementById('colNoSelect').value = findIdx(['no', 'νο', 'αριθμ', 'num', '#'], 0);
-      document.getElementById('colMakeSelect').value = findIdx(['μαρκ', 'make', 'οχημ', 'αυτοκ', 'car', 'brand'], 1);
-      document.getElementById('colTypeSelect').value = findIdx(['τυπ', 'κατηγ', 'class', 'cat', 'model', 'μοντελ'], 2);
-
+      buildExtraColsChecklist();
       updateMapPreview();
+    }
+
+    function buildExtraColsChecklist() {
+      const maxCols = Math.max(...rawExcelRows.slice(0, 10).map(r => r.length));
+      const hasHeader = document.getElementById('hasHeaderChk').checked;
+      const cNo = parseInt(document.getElementById('colNoSelect').value, 10);
+      const sampleRow = rawExcelRows[hasHeader ? 1 : 0] || [];
+
+      const container = document.getElementById('extraColsList');
+      container.innerHTML = '';
+
+      for (let i = 0; i < maxCols; i++) {
+        if (i === cNo) continue;
+        const name = getExcelColName(i);
+        const sampleVal = String(sampleRow[i] ?? '').trim();
+
+        const label = document.createElement('label');
+        label.className = 'col-chk-item';
+        label.innerHTML = `
+          <input type="checkbox" class="extra-col-chk" value="${i}" checked>
+          <span>${escapeHtml(name)}</span>
+          <span class="col-chk-sample">${escapeHtml(sampleVal)}</span>
+        `;
+        label.querySelector('input').addEventListener('change', updateMapPreview);
+        container.appendChild(label);
+      }
+    }
+
+    function getSelectedExtraCols() {
+      const checks = Array.from(document.querySelectorAll('.extra-col-chk:checked'));
+      return checks.map(chk => {
+        const idx = parseInt(chk.value, 10);
+        return { idx, name: getExcelColName(idx) };
+      });
     }
 
     function updateMapPreview() {
       const hasHeader = document.getElementById('hasHeaderChk').checked;
       const cNo = parseInt(document.getElementById('colNoSelect').value, 10);
-      const cMake = parseInt(document.getElementById('colMakeSelect').value, 10);
-      const cType = parseInt(document.getElementById('colTypeSelect').value, 10);
+      const selectedCols = getSelectedExtraCols();
 
       const startIdx = hasHeader ? 1 : 0;
       const sample = rawExcelRows.slice(startIdx, startIdx + 4);
-      const html = sample.map(r =>
-        `<div><b>Νο ${escapeHtml(r[cNo])}</b> — ${escapeHtml(r[cMake])} | ${escapeHtml(r[cType])}</div>`
-      ).join('');
+      const html = sample.map(r => {
+        const extras = selectedCols.map(c => escapeHtml(String(r[c.idx] ?? '').trim())).filter(Boolean).join(' | ');
+        return `<div><b>Νο ${escapeHtml(r[cNo])}</b>${extras ? ' — ' + extras : ''}</div>`;
+      }).join('');
       document.getElementById('mapPreview').innerHTML = html || 'Δεν υπάρχουν γραμμές.';
     }
 
-    ['hasHeaderChk', 'colNoSelect', 'colMakeSelect', 'colTypeSelect'].forEach(id => {
-      document.getElementById(id).addEventListener('change', updateMapPreview);
+    document.getElementById('hasHeaderChk').addEventListener('change', () => {
+      buildExtraColsChecklist();
+      updateMapPreview();
+    });
+
+    document.getElementById('colNoSelect').addEventListener('change', () => {
+      buildExtraColsChecklist();
+      updateMapPreview();
     });
 
     document.getElementById('btnConfirmImport').onclick = () => {
       const hasHeader = document.getElementById('hasHeaderChk').checked;
       const cNo = parseInt(document.getElementById('colNoSelect').value, 10);
-      const cMake = parseInt(document.getElementById('colMakeSelect').value, 10);
-      const cType = parseInt(document.getElementById('colTypeSelect').value, 10);
+      const selectedCols = getSelectedExtraCols();
 
       const startIdx = hasHeader ? 1 : 0;
       const newRoster = [];
@@ -1168,11 +1265,12 @@
         const no = String(r[cNo] ?? '').trim();
         if (!no || seen.has(no)) continue;
         seen.add(no);
-        newRoster.push({
-          no,
-          make: String(r[cMake] ?? '').trim(),
-          type: String(r[cType] ?? '').trim()
+
+        const extra = {};
+        selectedCols.forEach(c => {
+          extra[c.name] = String(r[c.idx] ?? '').trim();
         });
+        newRoster.push({ no, extra });
       }
 
       if (newRoster.length === 0) {
@@ -1182,14 +1280,15 @@
 
       newRoster.sort((a, b) => a.no.localeCompare(b.no, undefined, { numeric: true }));
 
+      state.extraCols = selectedCols.map(c => c.name);
       state.roster = newRoster;
       saveState();
       render();
       closeModal('mapModal');
-      showToast(`Φορτώθηκαν ${newRoster.length} συμμετοχές`);
+      showToast(`Φορτώθηκαν ${newRoster.length} συμμετοχές (${selectedCols.length} στήλες)`);
     };
 
-    // --- Excel Export ---
+    // --- Excel Export (Dynamic) ---
     document.getElementById('btnExport').onclick = () => {
       if (typeof XLSX === 'undefined') {
         alert('Η βιβλιοθήκη Excel δεν είναι διαθέσιμη.');
@@ -1222,18 +1321,22 @@
           }
         }
 
-        return {
+        const rowObj = {
           'Α/Α': idx + 1,
           'Νο': entry.no,
           'Ώρα Εκκίνησης': formatStart(entry.startMs),
           'Ώρα Άφιξης': entry.arrivalMs != null ? formatArrival(entry.arrivalMs) : '',
           'Χρόνος Ειδικής': netStr,
           'Διαφορά': diffStr,
-          'Κατάσταση': statusStr,
-          'Μάρκα': entry.make,
-          'Τύπος': entry.type,
-          'Σχόλια': entry.comment || ''
+          'Κατάσταση': statusStr
         };
+
+        state.extraCols.forEach(col => {
+          rowObj[col] = (entry.extra && entry.extra[col]) || '';
+        });
+
+        rowObj['Σχόλια'] = entry.comment || '';
+        return rowObj;
       });
 
       const ws = XLSX.utils.json_to_sheet(rows);
@@ -1243,11 +1346,16 @@
       XLSX.writeFile(wb, `${safeName}.xlsx`);
     };
 
-    // --- Add Single Car ---
+    // --- Add Single Car (Dynamic) ---
     document.getElementById('btnAddCar').onclick = () => {
       document.getElementById('addCarNo').value = '';
-      document.getElementById('addCarMake').value = '';
-      document.getElementById('addCarType').value = '';
+      const fieldsDiv = document.getElementById('addCarExtraFields');
+      fieldsDiv.innerHTML = state.extraCols.map((col, idx) => `
+        <div class="form-group">
+          <label>${escapeHtml(col)}</label>
+          <input type="text" class="add-extra-input" data-col="${escapeHtml(col)}" id="addExtra_${idx}">
+        </div>
+      `).join('');
       openModal('addCarModal');
     };
 
@@ -1258,11 +1366,13 @@
         alert('Υπάρχει ήδη αυτός ο αριθμός στη λίστα.');
         return;
       }
-      state.roster.push({
-        no,
-        make: document.getElementById('addCarMake').value.trim(),
-        type: document.getElementById('addCarType').value.trim()
+
+      const extra = {};
+      document.querySelectorAll('.add-extra-input').forEach(inp => {
+        extra[inp.dataset.col] = inp.value.trim();
       });
+
+      state.roster.push({ no, extra });
       state.roster.sort((a, b) => a.no.localeCompare(b.no, undefined, { numeric: true }));
       saveState();
       render();
@@ -1274,17 +1384,18 @@
     document.getElementById('btnMenu').onclick = () => openModal('menuModal');
 
     document.getElementById('btnLoadDemo').onclick = () => {
+      state.extraCols = ['Μάρκα', 'Τύπος'];
       state.roster = [
-        { no: '1', make: 'Skoda', type: 'Rally 2' },
-        { no: '2', make: 'Ford', type: 'Rally 2' },
-        { no: '4', make: 'Hyundai', type: 'Rally 2' },
-        { no: '5', make: 'Citroen', type: 'Rally 2' },
-        { no: '6', make: 'Peugeot', type: 'Rally 4' },
-        { no: '9', make: 'Opel', type: 'Rally 4' },
-        { no: '10', make: 'Renault', type: 'Rally 3' },
-        { no: '12', make: 'Ford', type: 'Rally 3' },
-        { no: '14', make: 'Mitsubishi', type: 'N4' },
-        { no: '15', make: 'Subaru', type: 'N4' }
+        { no: '1', extra: { 'Μάρκα': 'Skoda', 'Τύπος': 'Rally 2' } },
+        { no: '2', extra: { 'Μάρκα': 'Ford', 'Τύπος': 'Rally 2' } },
+        { no: '4', extra: { 'Μάρκα': 'Hyundai', 'Τύπος': 'Rally 2' } },
+        { no: '5', extra: { 'Μάρκα': 'Citroen', 'Τύπος': 'Rally 2' } },
+        { no: '6', extra: { 'Μάρκα': 'Peugeot', 'Τύπος': 'Rally 4' } },
+        { no: '9', extra: { 'Μάρκα': 'Opel', 'Τύπος': 'Rally 4' } },
+        { no: '10', extra: { 'Μάρκα': 'Renault', 'Τύπος': 'Rally 3' } },
+        { no: '12', extra: { 'Μάρκα': 'Ford', 'Τύπος': 'Rally 3' } },
+        { no: '14', extra: { 'Μάρκα': 'Mitsubishi', 'Τύπος': 'N4' } },
+        { no: '15', extra: { 'Μάρκα': 'Subaru', 'Τύπος': 'N4' } }
       ];
       state.baklava = [];
       saveState();
